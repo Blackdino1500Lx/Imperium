@@ -290,7 +290,10 @@
         <p id="modal-cart-status" class="modal-cart-status" role="status" aria-live="polite"></p>
         <section id="modal-notes" class="modal-notes" aria-label="Notas olfativas" hidden></section>
         <section id="modal-guide" class="perfume-guide" aria-label="Perfil y uso del perfume" hidden></section>
-        <a id="modal-whatsapp" class="button ink modal-whatsapp" target="_blank" rel="noopener noreferrer">Pedir por WhatsApp</a>
+        <div class="modal-doubts">
+          <p>¿Tienes dudas sobre este perfume?</p>
+          <a id="modal-whatsapp" class="button modal-whatsapp" target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>
+        </div>
         <div class="product-navigation" aria-label="Recorrer los perfumes del catálogo">
           <button id="product-prev" class="product-nav-button" type="button" aria-label="Ver perfume anterior"><span aria-hidden="true">←</span> Anterior</button>
           <span id="product-position" class="product-position" aria-live="polite"></span>
@@ -322,8 +325,12 @@
         <p id="cart-storage-notice" class="cart-storage-notice" hidden>El carrito funciona durante esta visita, pero este navegador no permite conservarlo al cerrar la página.</p>
       </div>
       <footer id="cart-footer" class="cart-footer" hidden>
+        <div class="cart-breakdown">
+          <div><span id="cart-subtotal-label">Perfumes</span><span id="cart-subtotal">₡0</span></div>
+          <div><span>Envío</span><span id="cart-shipping">Elige una opción</span></div>
+        </div>
         <div class="cart-total-row">
-          <span id="cart-total-label">Total de perfumes</span>
+          <span id="cart-total-label">Total</span>
           <strong id="cart-total" aria-live="polite">₡0</strong>
         </div>
         <p id="cart-price-notice" class="cart-price-notice" hidden>Hay perfumes cuyo precio falta confirmar. El subtotal sólo incluye los precios disponibles.</p>
@@ -332,6 +339,11 @@
           <p style="font-size: 13px; color: var(--muted); margin-bottom: 5px;">Ingresa tus datos para generar el pedido.</p>
           <input type="text" id="checkout-name" placeholder="Tu nombre completo" required autocomplete="name">
           <input type="tel" id="checkout-phone" placeholder="Tu WhatsApp (ej. 88888888)" required autocomplete="tel">
+          <fieldset class="delivery-options">
+            <legend>¿Cómo quieres recibirlo?</legend>
+            <label class="delivery-option"><input type="radio" name="delivery" value="envio" required><span>Envío <strong id="delivery-shipping-price">(+₡2.000)</strong></span></label>
+            <label class="delivery-option"><input type="radio" name="delivery" value="retiro"><span>Recoger o coordinar la entrega con Imperium <strong>(sin costo)</strong></span></label>
+          </fieldset>
           <div class="checkout-actions">
             <button type="submit" id="checkout-submit" class="button ink">Pedir por WhatsApp</button>
           </div>

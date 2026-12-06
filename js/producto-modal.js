@@ -126,7 +126,7 @@ function renderSelection(p) {
 
   const link = document.getElementById('modal-whatsapp');
   link.href = whatsappUrl(config.whatsapp, p, pres);
-  link.textContent = pres.availability === 'agotado' ? 'Consultar por WhatsApp' : 'Pedir por WhatsApp';
+  link.textContent = pres.availability === 'agotado' ? 'Consultar disponibilidad' : 'Escríbenos por WhatsApp';
   const addButton = document.getElementById('modal-add-cart');
   addButton.disabled = pres.availability === 'agotado';
   addButton.textContent = pres.availability === 'agotado' ? 'Agotado' : 'Añadir al carrito';

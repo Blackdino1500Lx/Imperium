@@ -75,6 +75,10 @@ async function openOrderDetail(id) {
 
   const items = itemsReq.data || [];
   const events = eventsReq.data || [];
+  const itemsTotal = items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
+  // Pedidos anteriores al envío no traen estos campos
+  let shipping = Number(order.shipping) || 0;
+  const hasShippingColumn = order.shipping !== undefined;
 
   // Crear dialog al vuelo
   const dialog = document.createElement('dialog');
@@ -96,8 +100,17 @@ async function openOrderDetail(id) {
             `).join('')}
           </tbody>
         </table>
-        <div style="text-align: right; font-weight: bold; margin-top: 10px;">Total: ${formatPrice(order.total)}</div>
+        <div style="text-align: right; margin-top: 10px; font-size: 14px;">Perfumes: ${formatPrice(itemsTotal)}</div>
+        <div style="text-align: right; font-size: 14px;">Envío: <span id="detail-shipping">${shipping ? formatPrice(shipping) : 'Sin envío'}</span></div>
+        <div style="text-align: right; font-weight: bold; margin-top: 4px;">Total: <span id="detail-total">${formatPrice(itemsTotal + shipping)}</span></div>
       </div>
+
+      ${hasShippingColumn ? `
+      <div class="shipping-editor">
+        <label class="shipping-toggle"><input type="checkbox" id="shipping-enabled" ${shipping > 0 || order.delivery === 'envio' ? 'checked' : ''}> Cobrar envío</label>
+        <label>Monto (₡) <input type="number" id="shipping-amount" min="0" step="100" value="${shipping || ''}" placeholder="2000"></label>
+        <small>El cliente eligió: <strong>${order.delivery === 'envio' ? 'Envío' : 'Recoger / coordinar'}</strong>. Se guarda con "Guardar Cambios".</small>
+      </div>` : '<p class="hint" style="margin-bottom: 20px;">Para editar el envío falta ejecutar sql/envio.sql en Supabase.</p>'}
 
       <div style="margin-bottom: 20px;">
         <label style="display:block; margin-bottom: 5px;">Cambiar Estado</label>
@@ -127,6 +140,27 @@ async function openOrderDetail(id) {
   document.body.appendChild(dialog);
   dialog.showModal();
 
+  // Envío editable: recalcula el total en pantalla
+  const shippingEnabled = dialog.querySelector('#shipping-enabled');
+  const shippingAmount = dialog.querySelector('#shipping-amount');
+  const currentShipping = () => {
+    if (!shippingEnabled || !shippingEnabled.checked) return 0;
+    const value = Math.round(Number(shippingAmount.value));
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  };
+  const refreshTotals = () => {
+    shippingAmount.disabled = !shippingEnabled.checked;
+    if (shippingEnabled.checked && !shippingAmount.value) shippingAmount.value = 2000;
+    const s = currentShipping();
+    dialog.querySelector('#detail-shipping').textContent = s ? formatPrice(s) : 'Sin envío';
+    dialog.querySelector('#detail-total').textContent = formatPrice(itemsTotal + s);
+  };
+  if (shippingEnabled) {
+    shippingEnabled.addEventListener('change', refreshTotals);
+    shippingAmount.addEventListener('input', refreshTotals);
+    shippingAmount.disabled = !shippingEnabled.checked;
+  }
+
   // Eventos
   dialog.querySelector('#btn-copy-link').addEventListener('click', () => {
     const url = `${window.location.origin}/pedido.html?t=${order.public_token}`;
@@ -142,6 +176,8 @@ async function openOrderDetail(id) {
 
   // LÓGICA DE CREACIÓN DE FACTURA
   dialog.querySelector('#btn-print-invoice').addEventListener('click', () => {
+    // La factura usa el envío que se ve en pantalla (aunque aún no se haya guardado)
+    shipping = shippingEnabled ? currentShipping() : shipping;
     // Crear un contenedor para la factura
     const invoiceContainer = document.createElement('div');
     invoiceContainer.className = 'print-container';
@@ -193,9 +229,13 @@ async function openOrderDetail(id) {
       </table>
 
       <div class="invoice-totals">
-        <div class="total-row">
-          <span>Total:</span>
-          <strong>${formatPrice(order.total)}</strong>
+        <div class="invoice-totals-box">
+          <div class="subtotal-row"><span>Subtotal:</span><span>${formatPrice(itemsTotal)}</span></div>
+          <div class="subtotal-row"><span>Envío:</span><span>${shipping ? formatPrice(shipping) : 'Sin envío'}</span></div>
+          <div class="total-row">
+            <span>Total:</span>
+            <strong>${formatPrice(itemsTotal + shipping)}</strong>
+          </div>
         </div>
       </div>
 
@@ -220,7 +260,11 @@ async function openOrderDetail(id) {
     const newStatus = dialog.querySelector('#new-status').value;
     const note = dialog.querySelector('#status-note').value;
     
-    if (newStatus === order.status && !note) {
+    const newShipping = shippingEnabled ? currentShipping() : (Number(order.shipping) || 0);
+    const shippingChanged = hasShippingColumn && newShipping !== (Number(order.shipping) || 0);
+    const statusChanged = newStatus !== order.status || note;
+
+    if (!statusChanged && !shippingChanged) {
       dialog.close();
       return;
     }
@@ -230,17 +274,26 @@ async function openOrderDetail(id) {
     btn.textContent = 'Guardando...';
 
     try {
-      await supabase.schema('imperium').from('orders').update({ status: newStatus }).eq('id', id);
-      await supabase.schema('imperium').from('order_events').insert([{
-        order_id: id,
-        status: newStatus,
-        note: note || `Estado cambiado a ${newStatus}`
-      }]);
+      const update = { status: newStatus };
+      if (shippingChanged) Object.assign(update, { shipping: newShipping, total: itemsTotal + newShipping, delivery: newShipping > 0 ? 'envio' : 'retiro' });
+      const { error } = await supabase.schema('imperium').from('orders').update(update).eq('id', id);
+      if (error) throw error;
+      if (statusChanged) {
+        const { error: eventError } = await supabase.schema('imperium').from('order_events').insert([{
+          order_id: id,
+          status: newStatus,
+          note: note || `Estado cambiado a ${newStatus}`
+        }]);
+        if (eventError) throw eventError;
+      }
       
       dialog.close();
       loadOrders();
     } catch (err) {
-      alert('Error al guardar estado.');
+      console.error(err);
+      alert('Error al guardar los cambios.');
+      btn.disabled = false;
+      btn.textContent = 'Guardar Cambios';
     }
   });
 }

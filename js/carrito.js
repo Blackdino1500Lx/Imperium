@@ -1,5 +1,5 @@
 // Carrito: estado en localStorage, panel lateral y envío por WhatsApp.
-import { escapeHtml, formatPrice, fullName, AVAILABILITY, effectivePrice, hasSale } from './utils.js';
+import { escapeHtml, formatPrice, fullName, AVAILABILITY, effectivePrice, hasSale, shippingPrice, selectedDelivery } from './utils.js';
 
 const CART_KEY = 'imperium.carrito.v1';
 const CART_QUANTITY_LIMIT = 99;
@@ -128,8 +128,16 @@ export function renderCart() {
       '<button type="button" class="text-button cart-remove" data-cart-action="remove" data-cart-id="' + id + '" aria-label="Quitar ' + name + ' del carrito">Quitar</button><p class="cart-line-total">' + (unit > 0 ? formatPrice(unit * quantity) : 'Por confirmar') + '</p></div></article>';
   }).join('');
 
-  document.getElementById('cart-total-label').textContent = summary.unknownPrice ? 'Subtotal conocido' : 'Total de perfumes';
-  document.getElementById('cart-total').textContent = summary.total > 0 ? formatPrice(summary.total) : summary.lines.length ? 'Por confirmar' : '₡0';
+  // Subtotal de perfumes + envío según la opción elegida
+  const delivery = selectedDelivery();
+  const shipping = delivery === 'envio' ? shippingPrice(config) : 0;
+  const grandTotal = summary.total + shipping;
+  document.getElementById('cart-subtotal-label').textContent = summary.unknownPrice ? 'Perfumes (precio conocido)' : 'Perfumes';
+  document.getElementById('cart-subtotal').textContent = summary.total > 0 ? formatPrice(summary.total) : 'Por confirmar';
+  document.getElementById('cart-shipping').textContent = !delivery ? 'Elige una opción' : shipping ? formatPrice(shipping) : 'Sin costo';
+  document.getElementById('delivery-shipping-price').textContent = '(+' + formatPrice(shippingPrice(config)) + ')';
+  document.getElementById('cart-total-label').textContent = summary.unknownPrice ? 'Total conocido' : 'Total';
+  document.getElementById('cart-total').textContent = grandTotal > 0 ? formatPrice(grandTotal) : summary.lines.length ? 'Por confirmar' : '₡0';
   document.getElementById('cart-price-notice').hidden = !summary.unknownPrice;
   document.getElementById('cart-storage-notice').hidden = !cartSaveFailed;
 
@@ -194,6 +202,7 @@ export function initCart(list, settings) {
   renderCart();
 
   document.getElementById('cart-button').addEventListener('click', openCart);
+  document.getElementById('checkout-form').addEventListener('change', e => { if (e.target.name === 'delivery') renderCart(); });
   document.getElementById('modal-view-cart').addEventListener('click', openCart);
   document.getElementById('cart-close').addEventListener('click', closeCart);
   document.getElementById('cart-continue').addEventListener('click', () => { closeCart(); location.hash = '#catalogo'; });

@@ -37,6 +37,13 @@ function renderOrder(order) {
 
   document.getElementById('order-number').textContent = order.number;
   document.getElementById('order-total').textContent = formatPrice(order.total);
+  // Envío (pedidos viejos no traen el campo)
+  const shipping = Number(order.shipping) || 0;
+  if (order.shipping != null) {
+    document.getElementById('order-subtotal').textContent = formatPrice(Number(order.total) - shipping);
+    document.getElementById('order-shipping').textContent = shipping ? formatPrice(shipping) : (order.delivery === 'envio' ? '₡0' : 'Sin envío');
+    document.getElementById('order-shipping-row').hidden = false;
+  }
   
   const date = new Date(order.created_at).toLocaleDateString('es-CR', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   document.getElementById('order-date').textContent = `Realizado el ${date}`;

@@ -121,12 +121,28 @@ export function fullName(p) {
 }
 
 // Enlace de WhatsApp, opcionalmente con el mensaje de un producto.
+// Costo de envío configurado en Ajustes (₡2.000 si no hay valor)
+export const DEFAULT_SHIPPING_PRICE = 2000;
+export function shippingPrice(config) {
+  const value = Number(config && config.shippingPrice);
+  return Number.isFinite(value) && value >= 0 && String(config.shippingPrice).trim() !== '' ? value : DEFAULT_SHIPPING_PRICE;
+}
+
+// Opción de entrega elegida en el carrito: 'envio', 'retiro' o '' si aún no elige
+export function selectedDelivery() {
+  const input = document.querySelector('input[name="delivery"]:checked');
+  return input ? input.value : '';
+}
+
 export function whatsappUrl(phone, product, presentation) {
   const digits = String(phone).replace(/\D/g, '');
   let message = 'Hola, Imperium. Quisiera información sobre sus perfumes.';
   if (product) {
     const pres = presentation || findPresentation(product);
-    message = 'Hola, Imperium. ' + (pres.availability === 'agotado' ? 'Quisiera consultar si volverá a estar disponible ' : 'Quisiera pedir ') + fullName(product) + '. Precio: ' + formatPrice(effectivePrice(pres)) + (hasSale(pres.price, pres.sale_price) ? ' (en promoción)' : '') + '.' + (pres.size ? ' Presentación: ' + pres.size + ' ml.' : '') + ' ¿Me pueden confirmar disponibilidad y entrega?';
+    const detail = (pres.size ? ' (' + pres.size + ' ml)' : '') + ', precio ' + formatPrice(effectivePrice(pres)) + (hasSale(pres.price, pres.sale_price) ? ' en promoción' : '');
+    message = pres.availability === 'agotado'
+      ? 'Hola, Imperium. Quisiera saber si volverá a estar disponible ' + fullName(product).trim() + detail + '. ¿Me avisan cuando llegue?'
+      : 'Hola, Imperium. Quiero más información sobre ' + fullName(product).trim() + detail + '. ¿Me pueden ayudar con algunas dudas?';
   }
   return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(message);
 }

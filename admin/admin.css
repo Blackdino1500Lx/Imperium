@@ -201,7 +201,14 @@ td img { width: 40px; height: 50px; object-fit: cover; background: var(--paper);
   .invoice-table th { background: #f5f5f5; text-align: left; }
   
   .invoice-totals { display: flex; justify-content: flex-end; }
+  .invoice-totals-box { width: 250px; }
+  .subtotal-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
   .total-row { display: flex; justify-content: space-between; width: 250px; font-size: 18px; font-weight: bold; border-top: 2px solid #000; padding-top: 10px; }
   
   .invoice-footer { margin-top: 50px; text-align: center; font-size: 12px; color: #666; border-top: 1px solid #ccc; padding-top: 20px; }
 }
+/* Envío editable en el detalle del pedido */
+.shipping-editor { display: grid; gap: 8px; margin-bottom: 20px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.shipping-editor label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.shipping-editor input[type="number"] { width: 140px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.shipping-editor small { color: var(--muted); font-size: 12px; }
