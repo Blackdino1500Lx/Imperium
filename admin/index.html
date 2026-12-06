@@ -53,11 +53,21 @@
             <option value="false">Solo inactivos</option>
             <option value="all">Todos</option>
           </select>
+          <select id="prod-promo-filter">
+            <option value="all">Con y sin promo</option>
+            <option value="promo">Solo con promo</option>
+          </select>
+        </div>
+        <div class="bulk-bar">
+          <span id="prod-selected-count" class="bulk-count">Ningún producto seleccionado</span>
+          <button id="btn-clear-promo-selected" class="button outline small" type="button" disabled>Quitar promo a seleccionados</button>
+          <button id="btn-clear-promo-all" class="button danger small" type="button">Quitar promo a todos los filtrados</button>
         </div>
         <div class="table-wrap">
           <table id="prod-table">
             <thead>
               <tr>
+                <th class="col-check"><input type="checkbox" id="prod-select-page" aria-label="Seleccionar todos los productos de esta página"></th>
                 <th>Foto</th>
                 <th>Marca</th>
                 <th>Nombre</th>

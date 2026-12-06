@@ -272,7 +272,7 @@ export function analyzeProduct(p) {
   }
 
   if (total === 0 || recognized < MIN_RECOGNIZED || axisWeightSum === 0) {
-    return { confident: false, families: [], momento: null, clima: null, formalidad: null, unknown };
+    return { confident: false, families: [], scores: familyScores, momento: null, clima: null, formalidad: null, unknown };
   }
 
   // Familias dominantes: hasta 3, y solo las que llegan a la fracción mínima del líder
@@ -291,6 +291,7 @@ export function analyzeProduct(p) {
   return {
     confident: true,
     families,
+    scores: familyScores,
     momento:    decideAxis(axisSums.momento),
     clima:      decideAxis(axisSums.clima),
     formalidad: decideAxis(axisSums.formalidad),

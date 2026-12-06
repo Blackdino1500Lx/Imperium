@@ -58,6 +58,11 @@ button { cursor: pointer; }
 table { width: 100%; border-collapse: collapse; text-align: left; min-width: 760px; }
 th, td { padding: 15px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 th { background: var(--paper); font-weight: 600; color: var(--navy); font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+.col-check { width: 44px; padding-right: 0; }
+.col-check input { width: 17px; height: 17px; cursor: pointer; }
+.bulk-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
+.bulk-count { color: var(--muted, #6b7280); font-size: 14px; margin-right: auto; }
+.button:disabled { opacity: .5; cursor: not-allowed; }
 td img { width: 40px; height: 50px; object-fit: cover; background: var(--paper); border-radius: 4px; }
 .status-badge { display: inline-block; padding: 4px 10px; font-size: 12px; border-radius: 50px; font-weight: 500; }
 .status-badge.active { background: #e8f5e9; color: #2e7d32; }

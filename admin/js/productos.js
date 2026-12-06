@@ -6,6 +6,9 @@ let currentPage = 0;
 let totalProducts = 0;
 let searchQuery = '';
 let activeFilter = 'true';
+let promoFilter = 'all';
+// Productos marcados con la casilla (id → producto), se conservan al cambiar de página
+const selectedProducts = new Map();
 
 // Textos de disponibilidad (coinciden con el select del formulario)
 const AVAILABILITY = {
@@ -57,26 +60,103 @@ async function uploadImage(base64Str, fileName) {
   return urlData.publicUrl;
 }
 
+// Consulta con los filtros actuales (estado y búsqueda)
+function filteredQuery(withCount = false) {
+  let query = supabase.schema('imperium').from('products').select('*', withCount ? { count: 'exact' } : undefined);
+  if (activeFilter !== 'all') query = query.eq('active', activeFilter === 'true');
+  if (searchQuery) query = query.or(`brand.ilike.%${searchQuery}%,name.ilike.%${searchQuery}%`);
+  return query.order('brand', { ascending: true }).order('name', { ascending: true });
+}
+
+// ¿Alguna presentación del producto tiene promoción?
+function hasPromo(p) {
+  return normalizePresentations(p).some(x => hasSale(x.price, x.sale_price)) || hasSale(p.price, p.sale_price);
+}
+
+// Todos los productos que cumplen los filtros actuales (incluido el de promo), sin paginar
+async function fetchAllFiltered() {
+  const { data, error } = await filteredQuery();
+  if (error) throw error;
+  return promoFilter === 'promo' ? data.filter(hasPromo) : data;
+}
+
 // Carga la tabla de productos
 async function loadProducts() {
   const tbody = document.querySelector('#prod-table tbody');
-  tbody.innerHTML = '<tr><td colspan="7">Cargando...</td></tr>';
-
-  let query = supabase.schema('imperium').from('products').select('*', { count: 'exact' });
-
-  if (activeFilter !== 'all') query = query.eq('active', activeFilter === 'true');
-  if (searchQuery) query = query.or(`brand.ilike.%${searchQuery}%,name.ilike.%${searchQuery}%`);
+  tbody.innerHTML = '<tr><td colspan="8">Cargando...</td></tr>';
 
   const from = currentPage * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
+  let data, count;
 
-  const { data, count, error } = await query.range(from, to).order('brand', { ascending: true });
-
-  if (error) { tbody.innerHTML = '<tr><td colspan="7">Error al cargar productos.</td></tr>'; return; }
+  try {
+    if (promoFilter === 'promo') {
+      // La promo puede estar en cualquier presentación (JSON), así que se filtra aquí y se pagina en el navegador
+      const all = await fetchAllFiltered();
+      count = all.length;
+      data = all.slice(from, to + 1);
+    } else {
+      const res = await filteredQuery(true).range(from, to);
+      if (res.error) throw res.error;
+      data = res.data; count = res.count;
+    }
+  } catch (err) {
+    console.error(err);
+    tbody.innerHTML = '<tr><td colspan="8">Error al cargar productos.</td></tr>';
+    return;
+  }
 
   totalProducts = count || 0;
   renderTable(data);
   renderPagination();
+}
+
+// ---------- Selección y quitar promociones en bloque ----------
+function updateSelectionUI() {
+  const n = selectedProducts.size;
+  document.getElementById('prod-selected-count').textContent =
+    n === 0 ? 'Ningún producto seleccionado' : `${n} ${n === 1 ? 'producto seleccionado' : 'productos seleccionados'}`;
+  document.getElementById('btn-clear-promo-selected').disabled = n === 0;
+  const boxes = [...document.querySelectorAll('#prod-table tbody [data-select]')];
+  const pageBox = document.getElementById('prod-select-page');
+  const checked = boxes.filter(b => b.checked).length;
+  pageBox.checked = boxes.length > 0 && checked === boxes.length;
+  pageBox.indeterminate = checked > 0 && checked < boxes.length;
+}
+
+// Deja sin promoción el producto y todas sus presentaciones (el precio normal no cambia)
+async function clearPromos(products) {
+  const withPromo = products.filter(hasPromo);
+  const results = await Promise.all(withPromo.map(p =>
+    supabase.schema('imperium').from('products').update({
+      sale_price: null,
+      presentations: normalizePresentations(p).map(x => ({ ...x, sale_price: null })),
+    }).eq('id', p.id)
+  ));
+  const failed = results.filter(r => r.error);
+  failed.forEach(r => console.error(r.error));
+  return { done: withPromo.length - failed.length, failed: failed.length };
+}
+
+async function runClearPromos(button, getProducts, confirmText) {
+  const original = button.textContent;
+  button.disabled = true; button.textContent = 'Quitando...';
+  try {
+    const products = (await getProducts()).filter(hasPromo);
+    if (!products.length) { alert('No hay productos con promoción en esta selección.'); return; }
+    if (!confirm(confirmText(products.length))) return;
+    const { done, failed } = await clearPromos(products);
+    selectedProducts.clear();
+    alert(failed ? `Se quitó la promoción a ${done} productos. ${failed} no se pudieron actualizar.` : `Se quitó la promoción a ${done} ${done === 1 ? 'producto' : 'productos'}.`);
+    await loadProducts();
+  } catch (err) {
+    console.error(err);
+    alert('Error al quitar las promociones.');
+  } finally {
+    button.textContent = original;
+    updateSelectionUI();
+    button.disabled = button.id === 'btn-clear-promo-selected' ? selectedProducts.size === 0 : false;
+  }
 }
 
 // ---------- Precios, promociones y presentaciones ----------
@@ -195,10 +275,11 @@ function renderTable(data) {
   const tbody = document.querySelector('#prod-table tbody');
   productsById.clear();
   data.forEach(p => productsById.set(String(p.id), p));
-  if (!data.length) { tbody.innerHTML = '<tr><td colspan="7">No hay productos.</td></tr>'; return; }
+  if (!data.length) { tbody.innerHTML = '<tr><td colspan="8">No hay productos.</td></tr>'; updateSelectionUI(); return; }
 
   tbody.innerHTML = data.map(p => `
     <tr>
+      <td class="col-check"><input type="checkbox" data-select="${p.id}" aria-label="Seleccionar ${escAttr(p.brand)} ${escAttr(p.name)}"${selectedProducts.has(String(p.id)) ? ' checked' : ''}></td>
       <td><img src="${p.image_url || '../assets/img/logo.svg'}" alt=""></td>
       <td>${p.brand}</td>
       <td>${p.name}</td>
@@ -214,6 +295,7 @@ function renderTable(data) {
       </td>
     </tr>
   `).join('');
+  updateSelectionUI();
 }
 
 function renderPagination() {
@@ -324,6 +406,43 @@ export function initProductos() {
   document.getElementById('prod-active-filter').addEventListener('change', (e) => {
     activeFilter = e.target.value; currentPage = 0; loadProducts();
   });
+
+  document.getElementById('prod-promo-filter').addEventListener('change', (e) => {
+    promoFilter = e.target.value; currentPage = 0; loadProducts();
+  });
+
+  // Casillas de selección
+  document.querySelector('#prod-table tbody').addEventListener('change', (e) => {
+    const box = e.target.closest('[data-select]');
+    if (!box) return;
+    const id = box.dataset.select;
+    if (box.checked) selectedProducts.set(id, productsById.get(id)); else selectedProducts.delete(id);
+    updateSelectionUI();
+  });
+  document.getElementById('prod-select-page').addEventListener('change', (e) => {
+    document.querySelectorAll('#prod-table tbody [data-select]').forEach(box => {
+      box.checked = e.target.checked;
+      const id = box.dataset.select;
+      if (box.checked) selectedProducts.set(id, productsById.get(id)); else selectedProducts.delete(id);
+    });
+    updateSelectionUI();
+  });
+
+  document.getElementById('btn-clear-promo-selected').addEventListener('click', (e) => runClearPromos(
+    e.currentTarget,
+    async () => {
+      // Se releen de la base para no pisar cambios hechos después de seleccionarlos
+      const { data, error } = await supabase.schema('imperium').from('products').select('*').in('id', [...selectedProducts.keys()]);
+      if (error) throw error;
+      return data;
+    },
+    n => `¿Quitar la promoción a ${n} ${n === 1 ? 'producto seleccionado' : 'productos seleccionados'}? Volverán a su precio normal.`
+  ));
+  document.getElementById('btn-clear-promo-all').addEventListener('click', (e) => runClearPromos(
+    e.currentTarget,
+    fetchAllFiltered,
+    n => `¿Quitar la promoción a los ${n} productos con promo que coinciden con los filtros actuales? Volverán a su precio normal.`
+  ));
 
   document.getElementById('prod-pagination').addEventListener('click', (e) => {
     if (e.target.tagName === 'BUTTON') { currentPage = Number(e.target.dataset.page); loadProducts(); }

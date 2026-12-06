@@ -1,5 +1,7 @@
 // Catálogo: filtros, paginación y tarjetas de producto.
 import { filters, selectProducts, priceBounds, collator } from './filtros.js';
+import { getAllNotes } from './api.js';
+import { computeAffinity } from './recomendacion.js';
 import { escapeHtml, formatPrice, fullName, visualHtml, optionsHtml, normalize, cardPriceHtml, cardPriceText, presentationLabel } from './utils.js';
 
 let products = [];
@@ -7,6 +9,7 @@ let collectionsList = [];
 let pageSize = 10; // Límite a 10 productos por defecto
 let visibleCount = 10;
 let searchTimer;
+let notesById = null; // notas de todo el catálogo, se cargan la primera vez que se usa el quiz
 
 export function initCatalog(list, size, collections) {
   products = list;
@@ -77,6 +80,65 @@ function applyHashFilter() {
   }
 }
 
+// ---------- Recomendaciones del quiz ----------
+// profile: { title, quizScores, intensity, genders: ['Hombre', ...], budgets: ['bajo', ...], summary }
+export async function applyProfile(profile) {
+  if (!notesById) {
+    try {
+      notesById = new Map((await getAllNotes()).map(n => [n.id, n]));
+    } catch (err) {
+      console.error(err);
+      notesById = new Map(); // sin notas: se usan las notas destacadas de cada perfume
+    }
+  }
+  const affinity = computeAffinity(products, notesById, profile.quizScores, profile.intensity);
+  filters.profile = { genders: profile.genders, budgets: profile.budgets, affinity, best: 0 };
+  // Mejor afinidad entre los perfumes de ese género y presupuesto, para marcar los más afines
+  const pool = selectProducts(products, { query: '', brand: '', category: '', availability: '', collection: '', sort: 'match', priceMin: null, priceMax: null, profile: filters.profile });
+  filters.profile.best = Math.max(0, ...pool.map(p => affinity.get(p.id) || 0));
+  filters.category = '';
+  filters.sort = 'match';
+  visibleCount = pageSize;
+  setMatchSortOption(true);
+  updateSwitchUI();
+  document.getElementById('profile-banner-text').textContent = profile.summary;
+  document.getElementById('profile-banner').hidden = false;
+  renderCatalog();
+  const selected = selectProducts(products, filters);
+  return { count: selected.length, top: selected.slice(0, 3) };
+}
+
+export function clearProfile() {
+  if (!filters.profile) return;
+  filters.profile = null;
+  if (filters.sort === 'match') filters.sort = 'name-asc';
+  setMatchSortOption(false);
+  document.getElementById('profile-banner').hidden = true;
+  visibleCount = pageSize;
+  renderCatalog();
+}
+
+// Opción "Afinidad con tu perfil" en el selector de orden, solo con un perfil activo
+function setMatchSortOption(active) {
+  const select = document.getElementById('sort-filter');
+  let option = select.querySelector('option[value="match"]');
+  if (active && !option) {
+    option = new Option('Afinidad con tu perfil', 'match');
+    select.prepend(option);
+  } else if (!active && option) {
+    option.remove();
+  }
+  select.value = filters.sort;
+}
+
+// Perfume muy afín: al menos el 60 % de la afinidad del mejor resultado
+function isRecommended(p) {
+  const profile = filters.profile;
+  if (!profile) return false;
+  const value = profile.affinity.get(p.id) || 0;
+  return value > 0.15 && value >= profile.best * 0.6;
+}
+
 function cardHtml(p) {
   const multi = p.presentations.length > 1;
   const soldOut = p.availability === 'agotado';
@@ -93,7 +155,7 @@ function cardHtml(p) {
   return '<article class="product-card" data-card-id="' + p.id + '">' +
     '<button type="button" class="product-open" data-open-id="' + p.id + '" aria-haspopup="dialog" aria-controls="product-dialog" aria-label="' + escapeHtml('Ver ' + label + ', ' + cardPriceText(p)) + '">' +
       '<span class="product-picture" data-visual-id="' + p.id + '">' + visualHtml(p) + '</span>' +
-      '<span class="product-body"><span class="product-brand">' + escapeHtml(p.brand) + '</span><span class="product-name">' + escapeHtml(p.name) + '</span><span class="product-price">' + cardPriceHtml(p) + '</span>' + sizes + '</span>' +
+      '<span class="product-body">' + (isRecommended(p) ? '<span class="match-badge">Afín a tu perfil</span>' : '') + '<span class="product-brand">' + escapeHtml(p.brand) + '</span><span class="product-name">' + escapeHtml(p.name) + '</span><span class="product-price">' + cardPriceHtml(p) + '</span>' + sizes + '</span>' +
     '</button>' +
     action +
   '</article>';
@@ -156,7 +218,9 @@ export function renderCatalog() {
 }
 
 export function clearFilters() {
-  Object.assign(filters, { query: '', brand: '', category: '', availability: '', collection: '', sort: 'name-asc', priceMin: null, priceMax: null });
+  Object.assign(filters, { query: '', brand: '', category: '', availability: '', collection: '', sort: 'name-asc', priceMin: null, priceMax: null, profile: null });
+  setMatchSortOption(false);
+  document.getElementById('profile-banner').hidden = true;
   document.getElementById('search').value = '';
   ['brand-filter', 'availability-filter', 'collection-filter'].forEach(id => { 
     const el = document.getElementById(id);
@@ -211,6 +275,7 @@ function bindFilterEvents() {
   });
 
   document.getElementById('clear-filters').addEventListener('click', clearFilters);
+  document.getElementById('profile-clear').addEventListener('click', clearProfile);
   document.getElementById('empty-clear').addEventListener('click', clearFilters);
   document.getElementById('load-more').addEventListener('click', () => {
     const previous = visibleCount;

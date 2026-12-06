@@ -152,6 +152,13 @@
             <p class="price-range-note">Al ajustar el rango se muestran solo perfumes con precio definido.</p>
           </section>
         </div>
+        <div id="profile-banner" class="profile-banner" hidden>
+          <p><strong>Recomendados para tu perfil:</strong> <span id="profile-banner-text"></span></p>
+          <div class="profile-banner-actions">
+            <a class="text-button" href="#perfil-olfativo">Cambiar respuestas</a>
+            <button id="profile-clear" class="text-button" type="button">Quitar perfil</button>
+          </div>
+        </div>
         <div class="result-line">
           <p id="result-count" role="status" aria-live="polite"></p>
           <button id="clear-filters" class="text-button" type="button">Limpiar filtros</button>
@@ -181,7 +188,7 @@
       <div class="wrap profile-layout">
         <div class="profile-intro">
           <h2 id="profile-title">Un perfume que vaya contigo.</h2>
-          <p>Cuéntanos qué aromas te gustan y cómo quieres usarlos. En siete pasos tendrás un perfil para orientar tu elección.</p>
+          <p>Cuéntanos qué aromas te gustan y cómo quieres usarlos. En ocho pasos tendrás tu perfil y el catálogo te mostrará primero los perfumes que más van contigo.</p>
         </div>
         <div class="profile-panel">
           <form id="profile-quiz">

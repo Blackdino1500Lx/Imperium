@@ -54,6 +54,16 @@ export async function getProductDetails(id) {
   };
 }
 
+// Notas olfativas de todo el catálogo activo, para recomendar según el perfil del quiz
+export async function getAllNotes() {
+  const { data, error } = await supabase.schema('imperium')
+    .from('products')
+    .select('id, top, heart, base')
+    .eq('active', true);
+  if (error) throw new Error('No se pudieron cargar las notas olfativas.');
+  return data;
+}
+
 export async function getSettings() {
   const { data, error } = await supabase.schema('imperium').from('site_settings').select('*');
   if (error) throw new Error('No se pudo cargar la configuración.');
