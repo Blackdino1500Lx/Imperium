@@ -264,6 +264,9 @@ select { padding-right: 7px; }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 25px; }
 .footer-name { font-family: var(--brand); font-size: 17px; color: #d6b467; letter-spacing: .15em; }
 .footer-inner p { font-size: 13px; }
+.footer-inner .footer-credito { font-size: 12px; opacity: .7; }
+.footer-credito a { color: #d6b467; text-decoration: none; }
+.footer-credito a:hover { text-decoration: underline; }
 
 /* MODALES Y DIALOGS */
 .product-dialog { width: min(950px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; overflow: auto; background: var(--white); color: var(--black); border-radius: var(--radius-md); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
