@@ -328,7 +328,6 @@
       <footer id="cart-footer" class="cart-footer" hidden>
         <div class="cart-breakdown">
           <div><span id="cart-subtotal-label">Perfumes</span><span id="cart-subtotal">₡0</span></div>
-          <div><span>Envío</span><span id="cart-shipping">Elige una opción</span></div>
         </div>
         <div class="cart-total-row">
           <span id="cart-total-label">Total</span>
@@ -340,11 +339,6 @@
           <p style="font-size: 13px; color: var(--muted); margin-bottom: 5px;">Ingresa tus datos para generar el pedido.</p>
           <input type="text" id="checkout-name" placeholder="Tu nombre completo" required autocomplete="name">
           <input type="tel" id="checkout-phone" placeholder="Tu WhatsApp (ej. 88888888)" required autocomplete="tel">
-          <fieldset class="delivery-options">
-            <legend>¿Cómo quieres recibirlo?</legend>
-            <label class="delivery-option"><input type="radio" name="delivery" value="envio" required><span>Envío <strong id="delivery-shipping-price">(+₡2.000)</strong></span></label>
-            <label class="delivery-option"><input type="radio" name="delivery" value="retiro"><span>Recoger o coordinar la entrega con Imperium <strong>(sin costo)</strong></span></label>
-          </fieldset>
           <div class="checkout-actions">
             <button type="submit" id="checkout-submit" class="button ink">Pedir por WhatsApp</button>
           </div>

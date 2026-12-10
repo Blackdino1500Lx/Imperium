@@ -109,7 +109,7 @@ async function openOrderDetail(id) {
       <div class="shipping-editor">
         <label class="shipping-toggle"><input type="checkbox" id="shipping-enabled" ${shipping > 0 || order.delivery === 'envio' ? 'checked' : ''}> Cobrar envío</label>
         <label>Monto (₡) <input type="number" id="shipping-amount" min="0" step="100" value="${shipping || ''}" placeholder="2000"></label>
-        <small>El cliente eligió: <strong>${order.delivery === 'envio' ? 'Envío' : 'Recoger / coordinar'}</strong>. Se guarda con "Guardar Cambios".</small>
+        <small>Marca "Cobrar envío" si el pedido se envía: el monto se suma al total y a la factura. Se guarda con "Guardar Cambios".</small>
       </div>` : '<p class="hint" style="margin-bottom: 20px;">Para editar el envío falta ejecutar sql/envio.sql en Supabase.</p>'}
 
       <div style="margin-bottom: 20px;">
@@ -143,6 +143,11 @@ async function openOrderDetail(id) {
   // Envío editable: recalcula el total en pantalla
   const shippingEnabled = dialog.querySelector('#shipping-enabled');
   const shippingAmount = dialog.querySelector('#shipping-amount');
+  // Monto sugerido: Ajustes > Precio del envío (₡2.000 si está vacío)
+  const defaultShipping = () => {
+    const value = Number(document.querySelector('#settings-form [name="shippingPrice"]')?.value);
+    return Number.isFinite(value) && value > 0 ? value : 2000;
+  };
   const currentShipping = () => {
     if (!shippingEnabled || !shippingEnabled.checked) return 0;
     const value = Math.round(Number(shippingAmount.value));
@@ -150,7 +155,7 @@ async function openOrderDetail(id) {
   };
   const refreshTotals = () => {
     shippingAmount.disabled = !shippingEnabled.checked;
-    if (shippingEnabled.checked && !shippingAmount.value) shippingAmount.value = 2000;
+    if (shippingEnabled.checked && !shippingAmount.value) shippingAmount.value = defaultShipping();
     const s = currentShipping();
     dialog.querySelector('#detail-shipping').textContent = s ? formatPrice(s) : 'Sin envío';
     dialog.querySelector('#detail-total').textContent = formatPrice(itemsTotal + s);

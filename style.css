@@ -353,12 +353,6 @@ select { padding-right: 7px; }
 .checkout-actions { display: grid; gap: 10px; }
 .cart-breakdown { display: grid; gap: 4px; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
 .cart-breakdown div { display: flex; justify-content: space-between; gap: 15px; }
-.delivery-options { border: 0; padding: 0; margin: 4px 0 2px; display: grid; gap: 8px; min-width: 0; }
-.delivery-options legend { font-size: 14px; font-weight: 500; color: var(--navy); margin-bottom: 6px; padding: 0; }
-.delivery-option { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--white); font-size: 14px; cursor: pointer; }
-.delivery-option:has(input:checked) { border-color: var(--gold-ink); background: #f8f4e9; }
-.delivery-option input { width: 16px; height: 16px; min-height: 0; padding: 0; flex-shrink: 0; accent-color: var(--gold-ink); }
-.delivery-option strong { font-weight: 500; white-space: nowrap; }
 .checkout-actions .button { width: 100%; }
 
 /* SEGUIMIENTO */

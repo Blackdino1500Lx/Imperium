@@ -128,12 +128,6 @@ export function shippingPrice(config) {
   return Number.isFinite(value) && value >= 0 && String(config.shippingPrice).trim() !== '' ? value : DEFAULT_SHIPPING_PRICE;
 }
 
-// Opción de entrega elegida en el carrito: 'envio', 'retiro' o '' si aún no elige
-export function selectedDelivery() {
-  const input = document.querySelector('input[name="delivery"]:checked');
-  return input ? input.value : '';
-}
-
 export function whatsappUrl(phone, product, presentation) {
   const digits = String(phone).replace(/\D/g, '');
   let message = 'Hola, Imperium. Quisiera información sobre sus perfumes.';

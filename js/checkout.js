@@ -1,6 +1,6 @@
 // Checkout: captura datos, llama a la base de datos y abre WhatsApp.
 import { createOrder } from './api.js';
-import { formatPrice, fullName, effectivePrice, shippingPrice, selectedDelivery } from './utils.js';
+import { formatPrice, fullName, effectivePrice } from './utils.js';
 
 let config = {};
 let currentCart = []; // [{ id, size, quantity }]
@@ -26,8 +26,8 @@ export function initCheckout(settings, cartData, updateCartCallback, openCartCal
 
     const name = document.getElementById('checkout-name').value.trim();
     const phone = document.getElementById('checkout-phone').value.trim();
-    const delivery = selectedDelivery() || 'retiro';
-    const shipping = delivery === 'envio' ? shippingPrice(config) : 0;
+    // El envío no se elige en el carrito: Imperium lo agrega desde el admin
+    const delivery = 'retiro';
     const items = currentCart.map(({ id, size, quantity }) => ({ id, size, quantity }));
     
     // Abrimos la ventana de WhatsApp de inmediato para que el navegador no la bloquee
@@ -72,16 +72,14 @@ export function initCheckout(settings, cartData, updateCartCallback, openCartCal
         message = `Hola, Imperium. Acabo de realizar el pedido *${orderNumber}*.\nPuedes ver el resumen aquí: ${link}\n\n`;
       }
 
-      message += `*Nombre:* ${name}\n*Teléfono:* ${phone}\n*Entrega:* ${delivery === 'envio' ? 'Envío' : 'Recoger o coordinar la entrega'}\n\n`;
-      
+      message += `*Nombre:* ${name}\n*Teléfono:* ${phone}\n\n`;
+
       if (backupLines.length > 0) {
         message += backupLines.join('\n') + '\n\n';
-        message += `*Perfumes:* ${formatPrice(backupTotal)}\n`;
-        message += `*Envío:* ${shipping ? formatPrice(shipping) : 'Sin costo'}\n`;
-        message += `*Total:* ${formatPrice(backupTotal + shipping)}\n\n`;
+        message += `*Total de perfumes:* ${formatPrice(backupTotal)}\n\n`;
       }
 
-      message += delivery === 'envio' ? '¿Me confirman disponibilidad, dirección de envío y forma de pago?' : '¿Me confirman disponibilidad, dónde lo recojo y forma de pago?';
+      message += '¿Me confirman disponibilidad, entrega y forma de pago?';
 
       const waUrl = `https://wa.me/${String(config.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
       
